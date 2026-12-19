@@ -1,14 +1,11 @@
 {
   "schemaVersion": 1,
   "displayName": "PR Submit",
-  "description": "現在作業を新しいPull Requestとして作成するか、同じブランチの既存のopen Pull Requestへ更新するときに使う。Issue、base、変更内容、検証結果に整合するタイトルと本文を持ち、レビュー可能なPull Requestがリモートに反映された状態を成立させる。",
+  "description": "GitHubのプルリクエストを新規作成・更新する場合や、タイトルと本文の下書きを求められた場合に使う。",
   "dependencies": [
     "branch-create",
-    "changelog",
     "commit",
     "push",
-    "sync-latest",
-    "verification-gate",
-    "writing"
+    "sync-latest"
   ]
 }

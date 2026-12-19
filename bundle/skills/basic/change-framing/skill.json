@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Change Framing",
-  "description": "要求、仕様、会話、現状観測、変更案が混在し、変更の目的、対象、範囲、決定権限をそのまま確定できないときに使う。権限ある根拠から、変更後の契約、維持する契約、許可、受け入れ条件、実現制約、未確定判断、進行可能範囲を追跡できる変更方針を成立させる。",
-  "dependencies": [
-    "claim-grounding",
-    "referent-modeling"
-  ]
-}

@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Game Interface Design",
-  "description": "ゲーム上の情報と行為の意味が確定した状態で、HUD、メニュー、画面遷移、操作、フィードバックを設計・更新・評価し、プレイヤーが必要な判断と操作を行えるインターフェース契約を作るときに使う。",
-  "dependencies": []
-}

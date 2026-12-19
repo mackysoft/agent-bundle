@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Test Authoring",
-  "description": "実装変更が完了または不要と確定した対象について、現行外部契約の具体的な違反を利用側境界から継続検出する自動テストを、許可された範囲で実装・保守するときに使う。",
-  "dependencies": [
-    "code-authoring-rules",
-    "test-oracle-assessment"
-  ]
-}

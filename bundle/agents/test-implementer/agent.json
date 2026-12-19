@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Test Implementer",
-  "description": "同じ範囲の実装完了・変更不要が確定した対象に、自動テストを作成・保守するときに使う。権威ある現行外部契約、権限ある反映・保守根拠、許可に従い、利用側から違反を継続検出するテスト集合を返す。",
-  "skillDependencies": [
-    "test-authoring"
-  ]
-}

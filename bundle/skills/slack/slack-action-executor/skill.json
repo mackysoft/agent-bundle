@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Slack Action Executor",
-  "description": "対象、内容、通知、実行主体、許可が確定した一つのSlack作用を履行し、適用結果と確認できた状態を観測根拠付きで返すときに使う。",
-  "dependencies": [
-    "slack-context-reader"
-  ]
-}

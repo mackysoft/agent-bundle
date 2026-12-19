@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Interactive App Testing",
-  "description": "対話型アプリの利用者経路と変更リスクからテスト範囲を設計するか、実行済みの証拠から結果を評価するときに使う。対象操作は実行責務へ渡し、確認計画または出所と適用範囲を追える評価結果を返す。",
-  "dependencies": [
-    "claim-grounding",
-    "writing"
-  ]
-}

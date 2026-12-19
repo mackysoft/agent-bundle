@@ -1,8 +1,6 @@
 {
   "schemaVersion": 1,
   "displayName": "C# Authoring Rules",
-  "description": "C#コードを実装、変更、レビューするときに使う。C#固有の言語機能、実行モデル、API契約に適合する実装またはレビュー判断を成立させる。",
-  "dependencies": [
-    "code-authoring-rules"
-  ]
+  "description": "C# の実装やレビューで、型と API、非同期処理、資源管理、コードの書式を扱うときに使う。",
+  "dependencies": []
 }

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Gameplay Observation",
+  "description": "プレイテストで観察する内容を決めるときや、プレイ動画、ログ、発言からプレイヤーの行動とゲームの応答を整理するときに使う。",
+  "dependencies": []
+}

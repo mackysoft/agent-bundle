@@ -1,57 +1,20 @@
-## 目的
-作業内容、Issue、指定値から規約準拠の作業ブランチを確定し、現在作業を失わず対象 worktree をそのブランチへ接続する。
+指定された作業ツリーで、作業中の変更を保ったままブランチを作成・再利用する。名前の提案だけなら、ブランチには触れない。
 
-Issue、base、ブランチ名、作業保持の意図を決め、必要な branch 接続、upstream 設定、base 同期まで行う。helper と通常の Git 操作は、その手段として使う。
+## 名前と起点
 
-## フロー
+指定のブランチ名と既存 PR の head 名はそのまま使う。新しく名付ける場合は `<type>/<slug>`、Issue があれば `<type>/issue-<N>-<slug>` とする。type は `feature`、`fix`、`refactor`、`perf`、`test`、`docs`、`ci`、`build`、`chore` から目的に合わせ、slug は英小文字・数字・ハイフンで表す。
 
-### Phase 1: 対象と作業意図を固定する
-- ユーザーが指定した worktree、または作業開始時の worktree root の absolute POSIX physical root を対象として固定する。
-- 会話、依頼、履歴、staged / unstaged diff、未追跡ファイルから今回の作業と保持する他の作業を区別する。未コミット差分や detached HEAD は、それ自体を停止理由にしない。対象外の index、worktree、未追跡・ignored ファイルと開始時の commit を保持する。
-- Issue など GitHub 情報の取得が必要な場合に `gh auth status` を確認し、指定 Issue の存在、状態、作業との対応を `gh issue view` で調べる。closed という状態だけで作業を止めず、依頼と後続作業への影響を判断する。取得できない情報に依存する判断だけを保留し、確認済みの入力でできる準備を進める。
-- base から新規作成する場合、または後続操作が base の統合を必要とする場合に base を決める。指定値を優先し、未指定ならリポジトリの既定ブランチを対応する `refs/remotes/<remote>/<branch>` へ解決する。既存 branch への接続や現在 `HEAD` からの作成だけなら、不要な base や fetch を要求しない。
-- 呼出元が既存 PR の固定済み head remote と head ref を渡した場合は、それを対象ブランチの upstream と publish 先の正本として優先する。base の remote は同期基準としてだけ使い、同名 branch への fallback はしない。
-- 現在の commit を作業ブランチへ含める場合は `--preserve-current` を選ぶ。base 起点の新しい作業ではこの flag を渡さず、開始時の commit と他の作業が元の branch、保持用 ref、または別 worktree に残ることを確認する。未コミット差分の保持は flag の有無によらず必要である。
-- 作用前に、進行中の Git 操作、unmerged entries、対象ブランチを使う他 worktree、symbolic ref と `HEAD` OID、対象ブランチの upstream、保持対象の commit を観測する。進行中操作や競合は所有と意図を調べ、今回の範囲で根拠から導ける解消と検証を同じ担当が行う。他 worktree の利用や変更の干渉は、対象 worktree の選び直し、保持、分離で解決できるかを調べる。他者の不明な操作を中断・破棄しない。
+- 既存ブランチは upstream ごと再利用する。既存 PR の head リポジトリと公開先を優先し、base 側の同名ブランチと取り違えない。
+- detached HEAD など現在のコミットを引き継ぐときは `--preserve-current` を使う。新規作業を base から始めるときは `--base-ref "refs/remotes/<remote>/<branch>"` に置き換える。指定がなければリポジトリの既定ブランチを起点にする。
+- 元のコミットを失わず、ステージ状態、未追跡・ignored ファイル、他の作業ツリーや進行中の操作を保つ。強制切り替えはしない。
 
-### Phase 2: ブランチ名を決める
-完全なブランチ名が指定されている場合や、既存PRのhead branchへ接続する場合は、その名前をGit refとして検証して保持する。slug化やprefix追加をせずPhase 3へ進む。題材だけが示されている場合は、次の規則で新しい名前を作る。
+## 実行
 
-ブランチ種別は指定を優先し、なければIssue、依頼、差分の目的から選ぶ。
-
-| 変更の性質 | branch type |
-| --- | --- |
-| 利用者に見える機能追加 | `feature` |
-| バグ修正 | `fix` |
-| 振る舞いを変えない構造整理 | `refactor` |
-| 性能改善 | `perf` |
-| テスト | `test` |
-| ドキュメント | `docs` |
-| CI 設定 | `ci` |
-| build、依存、リリース設定 | `build` |
-| その他の保守作業 | `chore` |
-
-種別を判断できなければ `chore` とする。題材、Issue、依頼、差分の目的からASCII小文字・数字・ハイフンのslugを作り、空なら `goal` とする。Issueがあれば `<type>/issue-<N>-<slug>`、なければ `<type>/<slug>` にする。指定値が完全な名前か題材かは文脈から判断し、既存branchやPRの同一性を変えない。
-
-### Phase 3: 対象ブランチを確立する
-この Skill の配置ディレクトリと対象 worktree は、`sh` を実行する同じ環境で `pwd -P` により absolute physical POSIX path へ解決する。Windows host の `C:\...` を Git Bash または WSL の `sh` へ直渡ししない。`skill_dir` から `script_path="$skill_dir/scripts/branch-create-flow.sh"` を得る。
-
-固定済み head remote/ref がある場合は、その upstream と公開先を保持する。helper は既存 local branch とその upstream を再利用し、`--preserve-current` による新規作成は現在 `HEAD` を起点にする。この経路で base の fetch は行わない。base 起点の新規作成では、指定 remote 上の同名 branch があればそこへ接続し、なければ base から作成する。固定した head remote/ref を helper だけで設定できなければ通常の Git 操作を使う。
+`skill_root` と `worktree` には実行するシェルで `pwd -P` を使って得たスキルと作業ツリーの絶対パスを指定する。
 
 ```sh
-sh "$script_path" ensure \
-  --worktree "<対象 worktree>" \
-  --branch-ref "refs/heads/<確定ブランチ名>" \
-  [--base-ref "<必要な場合に確定した base remote-tracking ref>"] \
-  [--preserve-current]
+sh "$skill_root/scripts/branch-create-flow.sh" ensure \
+  --worktree "$worktree" --branch-ref "refs/heads/$branch" --preserve-current
 ```
 
-実行結果にかかわらず Phase 1 の条件を再観測する。symbolic `HEAD` が対象 branch ref を指し、選択した起点または保持対象 commit の包含、対象外の作業の保持、競合・進行操作の解消が成立すれば接続完了とする。upstream は固定済み head remote/ref または既存の設定を保持する。新規作成で upstream が未設定なら、初回公開で設定する正当な状態として扱う。
-
-接続済みなら次へ進む。未成立なら、残る操作と実際の干渉を観測し、必要な `git fetch`、`git switch`、`git branch`、`git branch --set-upstream-to`、作業の保持・分離で事後条件を成立させる。switch は ignored ファイルの上書きや submodule の再帰更新を行わない。入力不足や一時失敗は調査・補正し、不明結果は現在 ref / OID と照合してから必要な作用だけを行う。調査しても対象・保持条件・所有を確定できない、または新たな権限や仕様判断が必要な場合に限り、依存する作用を保留する。巻き戻しや force で成立させない。
-
-### Phase 4: base と同期する
-base の統合が必要な場合は、確立した対象ブランチと Phase 1 の base remote-tracking ref を `$sync-latest` へ渡す。同 Skill の調査、競合解消、検証、再観測を経て `同期完了` を確認する。接続だけで目的が成立する場合は、追加の同期を前提にしない。未解決の仕様判断や権限が残る場合は、接続済みの状態、同期への影響、必要な判断を分けて残す。
-
-### Phase 5: 状態を残す
-対象 worktree の絶対パス、確定した branch ref、base ref、固定済み head remote/ref の有無、`--preserve-current` の有無、最終 symbolic ref、保持した開始 `HEAD`、upstream、競合なしの観測、同期の完了または未完了、利用した helper または native 操作、停止理由を残す。
+接続後のブランチ、起点または引き継いだコミット、作業中の変更、既存の upstream を確認する。作成直後は upstream が未設定でもよい。依頼や規約で base の統合が必要で、まだ取り込まれていない場合だけ `$sync-latest` を使う。

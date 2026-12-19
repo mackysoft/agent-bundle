@@ -1,84 +1,34 @@
-## 目的
-現在作業を PR として作成するか、同じブランチの open PR を更新する。detached HEAD の PR 対象作業は、現在作業を失わない branch を確立してから扱う。
+依頼された範囲を扱う。下書きなら案を返す。既存 PR のタイトル・本文・添付の編集では、最新の内容から指定の箇所だけを変え、Draft 状態やコードを保つ。公開済みブランチからの作成ならリモートの差分を使う。
 
-Issue と PR の意味、base、GitHub 権限、検証、PR 本文、ローカル Git 準備の進行を扱う。helper と依存 Skill は、その進行を成立させる手段として使う。
+## 対象の判断
 
-## 既存PRを更新する不変条件
-既存PRを固定した経路では、PR番号・URL、head branch/repository、対応するhead remote/ref、base、接続前のhead OIDを保持する。同期・準備・公開の後に、symbolic HEADが同じhead branchを、upstreamが固定済みhead remote/refを指し、元head OIDの包含、競合なし、必要なbaseの統合が成立することを確認する。現在HEADを新しい作業headとして記録し、元OIDとの完全一致は要求しない。base同期先とhead公開先を分け、同名branchで代替しない。
+`gh pr view` や `gh pr list` で番号、head のリポジトリ・ブランチ・コミット、base、既存 PR との対応を確認する。取得失敗と該当なしを区別する。関連 Issue は指定、ブランチ名の `issue-<N>`、既存 PR から調べ、受け入れ条件を確認する。base は明示指定、既存 PR、Issue の指定、既定ブランチの順に決める。
 
-## フロー
+## コードも公開する場合
 
-### Phase 1: GitHub の利用可能性と既存 PR を確認する
-- `gh auth status` を確認する。
-- attached branch では同じブランチの open PR を確認する。detached HEAD では架空の現在ブランチを補わず、明示された PR / ref、作業文脈、履歴を使い、Phase 3 の参照で既存 PR との対応を調べる。
-- GitHub 認証、PR の取得、更新権限の不足や一時失敗は原因を調べ、現在の許可で可能な補正と再取得を行う。解決しなければ依存する GitHub 作用だけを保留し、確認済みの入力でできる対象の選択、branch 接続、commit、検証、本文準備を進める。新たな権限が必要な部分と再開条件を残す。
-
-### Phase 2: Issue と base を決める
-Issue は明示入力、ブランチ名の `issue-<N>`、既存 PR の関連情報の順に解決する。
-Issue が解決できた場合は `gh issue view` で本文、状態、受け入れ条件、base 指定を取得する。一時失敗は原因を調べて再取得し、必要な内容がなお取得できない場合はその内容に依存する判断を保留する。取得した Issue は、PR 本文末尾の `Closes #<N>` で Development へ紐付ける。関連する Issue がない場合は、Issue なしで進める。
-
-base branch は明示入力、既存 PR の base、Issue 側の指定、リポジトリの既定ブランチの順に決める。選んだ base を対応する literal fully-qualified ref として `prepare` へ渡す。Issue、PR、base の意味選択はこの Skill が所有する。
-
-### Phase 3: detached HEADをbranchへ接続する
-attached branchならPhase 4へ進む。detached HEADでは [PR対象のbranch接続](references/detached-head-attachment.md) を適用し、現在作業を保持してbranchを確立する。既存PRが一意ならそのheadへ接続し、新しいPRを作らない。接続結果に従ってPhase 1またはPhase 4へ進む。
-
-### Phase 4: ローカル準備フローを実行する
-会話、依頼、Issue、既存 PR、履歴と staged / unstaged diff、未追跡ファイルから今回の内容を確定する。PR に必要な未 commit 内容だけを `$commit` へ渡す。対象外の index と worktree、無関係な文書、生成物の残差は保持し、それらを一括 commit して clean にすることを PR 準備の前提にしない。
-
-この Skill の配置ディレクトリを `skill_root` として固定する。`skill_root` と worktree は、`sh` を実行する環境内で `pwd -P` により physical POSIX path へ解決してから使い、Windows host の `C:\...` をそのまま渡さない。次を実行する。
+- 既存 PR は元の head コミットを含む履歴で同じ head へ更新する。fork の公開先と base の取得先を区別する。
+- detached HEAD では指定された PR、履歴、差分から対応を調べる。対応が一意なら元の head と現在の作業を保って `$branch-create` で接続する。該当がなければ `--preserve-current` で新規ブランチを作る。対応が曖昧なうちは重複する PR を作らない。
+- 今回の差分だけを `$commit` で記録する。スキルと作業ツリーの絶対パスは実行するシェルの `pwd -P` で求める。
 
 ```sh
 sh "$skill_root/scripts/pr-submit-flow.sh" prepare \
-  --worktree "<absolute-posix-physical-worktree-root>" \
-  --base-ref "<literal-fully-qualified-base-ref>"
+  --worktree "$worktree" --base-ref "refs/remotes/$remote/$base"
 ```
 
-- `outcome=completed` かつ `reason=ready` は、現在 `HEAD` の PR 準備が成立した候補として Phase 6 へ進む。
-- `outcome=no-op` かつ `reason=no-change` で、今回分の未 commit 内容もなければ PR 対象なしとして完了する。
-- `outcome=blocked` かつ `reason=sync-required` なら Phase 5 へ進む。
+base が未取得なら取得し、未統合の場合だけ `$sync-latest` を使う。差分がなければ空の PR は作らない。変更した振る舞いとリポジトリの必須項目を、対象コミットに適用できる検証結果で確認する。未公開の変更は `$push` に head の宛先と統合条件の base を分けて渡す。
 
-helper の結果にかかわらず、現在 branch と `HEAD`、base の取得済み OID と包含関係、今回分の commit 内容、対象外の作業の保持、進行操作を再観測する。起動不能、異常終了、壊れた outcome は、この観測から残る準備を決める。今回分の未 commit なら `$commit`、base が未統合なら `$sync-latest` を使う。必要な条件が満たされ、attached branch に今回の PR 対象 commit があれば `ready` とする。競合、進行中操作、入力不足、一時失敗は、同じ担当が所有と意図を調べ、許可された解消と検証を行って再評価する。調査しても導けない仕様判断や所有、新たな権限だけを未解決として残す。
+## タイトルと本文
 
-既存PRを固定した場合は、この再観測でも不変条件を確認する。成立しなければPR更新へ進まない。
+差分と確認結果をもとにタイトルと本文を同じ言語で書く。次の順に `##` 見出しと短い箇条書きを使い、該当しない任意の節を省く。
 
-### Phase 5: 不足している準備を完了する
-Phase 4 の観測で必要と確定した commit と、Phase 2 の base に対する `$sync-latest` を実行する。helper が特定の reason を返したことを、準備を開始する唯一の条件にしない。既存 PR を固定した場合は同期後に不変条件を再観測し、Phase 4 で実際の成立状態を確認する。依存 Skill が保護した競合や失敗も同じ担当の調査・解消へ戻し、必要な準備が完了するまで進める。
+- `Summary` 変更の要点
+- `Changelog` 利用者への影響や移行手順がある場合
+- `Scope` 変更範囲と影響する機能や文書
+- `Verification` 検証結果と未確認の範囲
+- `References` レビューに必要な資料がある場合。リポジトリ相対パスか外部 URL を使う
 
-### Phase 6: 検証する
-実際に PR へ含める commit と受入条件を対象として `$verification-gate` を PR 前用途で実行する。対象外の worktree 差分が検証結果へ混ざる場合は、対象 commit を別 worktree で検証するなど、他の作業を保持して確認できる方法を選ぶ。失敗は対象実装と検証方法の問題を分け、許可された修正と必要な再検証を行う。必要な検証が成立するまでは PR を作成または更新しない。成果物更新や整形が PR に必要な変更を残した場合は Phase 4 に戻り、対象外の残差だけなら保持して次へ進む。
+解決する Issue は末尾の `Closes #<N>` で紐付ける。画像や動画を載せる場合は [メディアの添付](references/media-attachments.md) を参照する。
 
-### Phase 7: 公開する
-`$push` には、Phase 2 で決めた base に対応する remote-tracking fully-qualified ref を `--require-integrated-ref` として渡す。固定済みの既存 PR identity がある場合は、base 同期 remote とは独立に、固定済み head remote/ref と新しい作業 head も入力として渡し、その remote/ref だけを upstream と publish 先にする。実効公開先の OID と作業 head、必要な同期と検証が成立していれば Phase 8 へ進む。同期や今回分の commit が追加された場合は Phase 4 と必要な Phase 6 の検証へ戻る。一時失敗や結果不明は既存の remote 状態を照合し、成立済みの公開を重ねず、不足する準備と作用を完了する。
+## 作成と更新
 
-### Phase 8: PR タイトルと本文を書く
-差分、コミット履歴、検証結果、Issue本文から、`$writing` に従ってPRタイトルと本文を同じ言語で書く。タイトルにIssue番号、scope、`type(scope):` 風のprefixを付ける場合も、prefix後のタイトル本文は本文言語、固有名詞、識別子、既存PRの表記に合わせる。
-
-本文は `##` 見出しと短い箇条書きを基本に、次の表の順に置く。見出しは翻訳せず、`Closes #<N>` などのGitHub構文も原文を保つ。
-
-| 見出し | 必須 | 内容 |
-| --- | --- | --- |
-| `Summary` | 必須 | 変更の要点。レビュー前に把握すべき結論を短く書く。 |
-| `Changelog` | 任意 | 利用判断に必要な変更説明。`$changelog` の埋め込み用エントリを使う。 |
-| `Scope` | 必須 | 変更した範囲、生成物、影響する機能や文書を列挙する。 |
-| `Verification` | 必須 | 実行した検証、確認できた結果、実行できなかった検証を書く。 |
-| `References` | 任意 | レビュー時に確認すべき資料、仕様、外部 URL、リポジトリ内の相対パスを書く。ローカル環境の絶対パスは書かない。 |
-
-`## Changelog` はこのSkillで一度だけ置き、カテゴリが必要なら `### Added` のように1段下の見出しを使う。任意セクションは必要な場合だけ置き、空欄は作らない。長い補足やログが必要な場合だけ `<details>` を使う。
-
-変更内容や検証結果を画像・動画で示す場合は、[メディアの添付](references/media-attachments.md) を参照して本文と添付を準備する。
-
-### Phase 9: PR を作成または更新する
-Issue の受け入れ条件が未完了または未確認なら Draft PR にする。受け入れ条件が完了している場合、または Issue がなく検証が成功した場合は通常 PR にする。作用前に、Phase 8 で確定したタイトルと本文、必要な Draft 状態、base、公開済みの作業 head を今回成立させる内容として記録する。
-
-既存PRを固定した場合は、不変条件と公開済みの作業headを再観測し、そのPR番号・URLを更新する。この経路で `gh pr create` は実行しない。
-
-既存 PR identity を固定していない場合は、同じブランチの open PR があるならその PR を更新し、open PR がない場合だけ `gh pr create` で作成する。
-
-`gh pr create` または更新が異常終了した後も、固定済みの既存 PR identity、または同じ branch、base、head OID の一意な open PR を再観測できれば、その PR を照合対象として固定し、重複作成しない。存在と残作用は一時的な取得失敗を調べて再観測し、既存状態を照合するまで作成を再送しない。調査しても同一性を確定できない場合は、依存する作成・更新だけを保留する。
-
-コマンドの成功・失敗によらず、`gh pr view` で PR 番号、URL、head branch、head OID、head repository、base、状態、タイトル、本文、Draft 状態を再観測する。既存 PR の不変条件と今回成立させる内容を照合し、すべてが成立した場合だけ作成・更新完了とする。同じ PR が存在することや helper / `gh` の成功出力だけで完了としない。差があれば未反映か他の更新かを調べ、今回の範囲で必要と確認できた残る更新だけを同じ担当が補正・実行し、再照合する。取得結果が不明な間は、未反映と決めつけて作用を重ねない。
-
-添付も公開内容の照合対象に含め、成功分を保持して未反映分だけを補う。必要な添付がすべて反映されたことを完了条件に含める。
-
-### Phase 10: 状態を残す
-PR 番号、URL、head branch、head repository、head remote/ref、元 head OID、新しい作業 head、base branch、検証結果、依存 Skill の結果、Draft 状態、Issue 連携、添付の反映結果と未反映分、helper または native 操作、停止理由を残す。
+同じ head リポジトリ・ブランチと base の open PR があれば番号または URL で更新する。新規の場合は受け入れ条件が未完了・未確認なら Draft にする。通信や添付が途中で失敗した場合も、`gh pr view` で反映された内容を確認して不足分だけを補う。PR の URL と結果、残る作業を伝える。

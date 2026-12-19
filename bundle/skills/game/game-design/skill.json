@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Game Design",
+  "description": "ゲームのコンセプトやルール、選択肢、難易度、繰り返し遊ぶ仕組みを設計し、狙う体験につながるか評価するときに使う。",
+  "dependencies": []
+}

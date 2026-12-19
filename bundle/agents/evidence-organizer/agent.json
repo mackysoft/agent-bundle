@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Evidence Organizer",
-  "description": "取得済みの実行記録と証拠を、出所、時系列、要求への対応を追える証拠パッケージへ整理するときに使う。利用できる証拠と不足を区別して返す。",
-  "skillDependencies": [
-    "claim-grounding"
-  ]
-}

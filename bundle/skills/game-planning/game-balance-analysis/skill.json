@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Game Balance Analysis",
-  "description": "意味、適用範囲、および維持する定性的関係が確定したゲームルールの数値バランスを定量的に分析するときに使う。ゲーム設計上の判断に利用できる再現可能な分析結果を返す。",
-  "dependencies": []
-}

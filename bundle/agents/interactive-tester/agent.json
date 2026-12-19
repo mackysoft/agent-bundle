@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Interactive Tester",
-  "description": "設計済みの対話セッションを最終状態まで操作し、生記録と証拠を取得するときに使う。実行状態と証拠参照を含むセッション結果を返す。",
-  "skillDependencies": [
-    "interactive-session-execution"
-  ]
-}

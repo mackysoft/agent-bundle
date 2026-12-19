@@ -1,6 +1,0 @@
-{
-  "schemaVersion": 1,
-  "model": "gpt-6-luna",
-  "reasoningEffort": "high",
-  "sandboxMode": "workspace-write"
-}

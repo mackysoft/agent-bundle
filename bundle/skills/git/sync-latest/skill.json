@@ -1,10 +1,8 @@
 {
   "schemaVersion": 1,
   "displayName": "Sync Latest",
-  "description": "作業前や公開前に、対象worktreeを現在のupstreamと選んだbaseへ安全に同期するときに使う。必要なremoteの最新状態を取得し、branchまたはdetached HEADの現在作業を保つ。",
+  "description": "Gitのブランチを最新化する依頼、または公開に必要なリモートの変更が未統合と分かった場合に使う。",
   "dependencies": [
-    "claim-grounding",
-    "commit",
-    "verification-gate"
+    "commit"
   ]
 }

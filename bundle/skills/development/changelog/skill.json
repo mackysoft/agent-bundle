@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Changelog",
-  "description": "コミット、Issue、Pull Request、差分、既存履歴から、CHANGELOG、リリースノート、Pull Request用の変更要約などを作成または更新するときに使う。対象読者が変更内容と影響を理解し、利用、移行、運用を判断できる変更説明を成立させる。",
-  "dependencies": [
-    "writing"
-  ]
-}

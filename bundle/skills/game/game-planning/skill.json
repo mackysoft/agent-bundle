@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Game Planning",
+  "description": "ゲームの企画をまとめるときや、遊びの方向性、制作範囲、複数の仕様案の優先順位を検討するときに使う。",
+  "dependencies": []
+}

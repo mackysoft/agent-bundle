@@ -1,8 +1,6 @@
 {
   "schemaVersion": 1,
   "displayName": "Commit",
-  "description": "変更を責務ごとのコミットにまとめ、内容と理由が分かるConventional Commits形式のメッセージを付けるときに使う。",
-  "dependencies": [
-    "writing"
-  ]
+  "description": "Gitの変更を目的ごとにコミットする場合や、Conventional Commits形式のメッセージを作る場合に使う。",
+  "dependencies": []
 }
