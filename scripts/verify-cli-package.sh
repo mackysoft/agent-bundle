@@ -1,83 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-if [[ "$#" -ne 2 ]]; then
-  echo "Usage: $0 <package-dir> <expected-version>" >&2
-  exit 2
-fi
-
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-repo_root="$(cd "${script_dir}/.." && pwd)"
-package_dir="$1"
-expected_version="$2"
-
-if [[ ! -d "${package_dir}" ]]; then
-  echo "CLI package directory does not exist: ${package_dir}" >&2
+packages="${1:?Expected directory containing the NuGet package}"
+version="${2:?Expected package version}"
+test -f "$packages/MackySoft.AgentBundle.$version.nupkg"
+sandbox=$(mktemp -d "$PWD/artifacts/smoke.XXXXXXXX")
+trap '[[ "$sandbox" == "$PWD"/artifacts/smoke.???????? ]] && rm -rf -- "$sandbox"' EXIT
+dotnet tool install --tool-path "$sandbox/tool" --source "$packages" MackySoft.AgentBundle --version "$version"
+cli="$sandbox/tool/agent-bundle"
+[[ "$("$cli" --version | tr -d '\r')" == "$version" ]]
+if "$cli" agents list >/dev/null 2>&1; then
+  echo "The retired agents command reported success" >&2
   exit 1
 fi
 
-package_dir="$(cd "${package_dir}" && pwd)"
-package_path="${package_dir}/MackySoft.AgentBundle.${expected_version}.nupkg"
-if [[ ! -f "${package_path}" ]]; then
-  echo "CLI package was not created: ${package_path}" >&2
-  exit 1
-fi
+# Compare the installed CLI's public catalog with the skills selected for distribution.
+expected=$(for skill in bundle/skills/*/*/skill.json; do basename "$(dirname "$skill")"; done | LC_ALL=C sort)
+catalog=$("$cli" skills list)
+jq -e --argjson version "$(jq .bundleVersion bundle/bundle.json)" \
+  '.Payload.Skills | length > 0 and all(.SkillBundleVersion == $version)' <<< "$catalog" >/dev/null
+diff -u <(echo "$expected") <(echo "$catalog" | jq -r '.Payload.Skills[].SkillName' | tr -d '\r' | LC_ALL=C sort)
+categories=$(echo "$catalog" | jq -r '.Payload.Categories | join(",")' | tr -d '\r')
 
-temp_root="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-tool_path="$(mktemp -d "${temp_root%/}/agent-bundle-tool.XXXXXX")"
-trap 'rm -rf "${tool_path}"' EXIT
-
-dotnet tool install \
-  --tool-path "${tool_path}" \
-  --source "${package_dir}" \
-  MackySoft.AgentBundle \
-  --version "${expected_version}"
-
-actual_version="$("${tool_path}/agent-bundle" --version)"
-if [[ "${actual_version}" != "${expected_version}" ]]; then
-  echo "Unexpected agent-bundle --version. Expected: ${expected_version}. Actual: ${actual_version}" >&2
-  exit 1
-fi
-
-generated_bundle_root="${repo_root}/artifacts/agent-distribution"
-if [[ ! -d "${generated_bundle_root}" ]]; then
-  echo "Generated Agent Distribution bundle does not exist: ${generated_bundle_root}" >&2
-  exit 1
-fi
-package_bundle_root="tools/net10.0/any/agent-distribution"
-PACKAGE_PATH="${package_path}" REPO_ROOT="${repo_root}" GENERATED_BUNDLE_ROOT="${generated_bundle_root}" PACKAGE_BUNDLE_ROOT="${package_bundle_root}" python3 - <<'PY'
-import os
-from pathlib import Path
-import sys
-import zipfile
-
-repo_root = Path(os.environ["REPO_ROOT"])
-generated_root = Path(os.environ["GENERATED_BUNDLE_ROOT"])
-package_bundle_root = os.environ["PACKAGE_BUNDLE_ROOT"]
-expected_files = {
-    "README.md": repo_root / "README.md",
-    "LICENSE": repo_root / "LICENSE",
-}
-expected_files.update(
-    {
-        f"{package_bundle_root}/{path.relative_to(generated_root).as_posix()}": path
-        for path in generated_root.rglob("*")
-        if path.is_file()
-    }
-)
-
-with zipfile.ZipFile(os.environ["PACKAGE_PATH"]) as package:
-    for entry, source in expected_files.items():
-        try:
-            actual = package.read(entry)
-        except KeyError:
-            print(f"CLI package is missing required entry: {entry}", file=sys.stderr)
-            sys.exit(1)
-        expected = source.read_bytes()
-        if actual != expected:
-            print(f"CLI package entry differs from its repository source: {entry}", file=sys.stderr)
-            sys.exit(1)
-PY
-
-"${tool_path}/agent-bundle" skills list >/dev/null
-"${tool_path}/agent-bundle" agents list >/dev/null
+for host in codex claude-code github-copilot; do
+  project="$sandbox/$host"
+  mkdir "$project"
+  args=(--host "$host" --scope project --repository-root "$project" --category "$categories")
+  "$cli" skills install "${args[@]}" --dry-run | jq -e '.Status == "ok" and .Payload.DryRun' >/dev/null
+  test -z "$(ls -A "$project")"
+  "$cli" skills install "${args[@]}" | jq -e '.Status == "ok"' >/dev/null
+  diff -u <(echo "$expected") <(find "$project" -name SKILL.md | awk -F/ '{print $(NF-1)}' | LC_ALL=C sort)
+  for command in update doctor uninstall; do
+    "$cli" skills "$command" "${args[@]}" | jq -e '.Status == "ok"' >/dev/null
+  done
+  test -z "$(find "$project" -name SKILL.md -print -quit)"
+  echo "Verified skill lifecycle for $host"
+done
