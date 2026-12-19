@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Writing",
-  "description": "自然言語の文章を作成、変更、レビュー、要約、翻訳、ローカライズ、返信するときに使う。元の意味と事実を保持し、対象読者と媒体に適した論理構造、文章構造、文体、表記を持つ文章を成立させるほか、複数の文書や節にまたがる内容を責務と正本関係に沿って配置する。",
-  "dependencies": [
-    "claim-grounding",
-    "referent-modeling"
-  ]
-}

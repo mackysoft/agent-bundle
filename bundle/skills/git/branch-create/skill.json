@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "displayName": "Branch Create",
-  "description": "detached HEADや未コミット差分を含む現在作業を保持し、指定されたブランチを作成・再利用するか、作業内容と規約から新しいブランチを定めて接続するときに使う。",
+  "description": "Gitの作業ブランチを作成・再利用する場合や、detached HEAD の作業をブランチに移す場合に使う。",
   "dependencies": [
     "sync-latest"
   ]

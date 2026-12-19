@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Writing",
+  "description": "読者に渡す文章の執筆、推敲、要約、翻訳、レビュー、返信文の作成を依頼されたときに使う。",
+  "dependencies": []
+}

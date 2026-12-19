@@ -1,10 +1,9 @@
 {
   "schemaVersion": 1,
   "displayName": "PR Merge",
-  "description": "現在作業または指定Pull Requestを、必要な権限と継続的インテグレーションの条件を守ってマージするときに使う。GitHub上のマージ完了と、許可された範囲のリモートブランチ後始末まで成立させる。",
+  "description": "GitHubのプルリクエストをマージする依頼に使う。対象のコミット、必須チェック、キュー、完了状態を確認する。",
   "dependencies": [
     "pr-submit",
-    "push",
-    "sync-latest"
+    "push"
   ]
 }

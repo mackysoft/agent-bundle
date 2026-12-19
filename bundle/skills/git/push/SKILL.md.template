@@ -1,37 +1,19 @@
-## 目的
-現在ブランチの必要な変更を責務ごとのcommitとして保持し、安全な同期状態で適切なupstreamへ公開する。
+送るコミットと公開先の差分を確認する。既存のコミットを送る場合、手元の変更は残す。未コミットの作業も依頼に含まれる場合だけ、該当する差分を `$commit` に渡す。detached HEAD なら現在のコミットを保ち、対応するブランチを確かめる。
 
-## フロー
+## 公開先
 
-### Phase 1: 今回の変更、同期基準、公開対象を確定する
-会話、依頼、履歴、staged / unstaged diff、未追跡ファイルから今回の作業を特定する。必要な今回分だけを `$commit` で責務ごとの commit にし、対象外の index と worktree を保持する。無関係な文書の編集や生成物の残差を含めて全体を clean にすることは、push の前提ではない。
+指定の宛先または既存 PR の head を優先する。指定がなければ upstream、未設定なら origin の同名ブランチを使う。`git remote get-url --push --all <remote>` で実際の送信先を一つに確定する。fork の head と base、fetch 先と push 先が異なる場合に注意する。
 
-detached HEAD なら、現在 commit を保持して、明示された PR / ref または作業文脈に対応する branch へ接続する。通常の Git 操作で既存 branch の再利用または新規作成を行い、対象外の作業、既存の公開先、他 worktree を保護する。branch の対応は履歴と設定から調べ、detached という状態だけで公開準備を止めない。
+## 送信
 
-`$sync-latest` を適用し、選んだ基準を `HEAD` が含む `同期完了` を確認する。依存 Skill の意味上の結果を使い、その helper 固有の JSON 状態名を要求しない。同期が必要な準備や競合解消を残した場合は、同じ担当が調査、解消、検証、再評価まで行う。公開に必要な条件と、独立して続けられる準備を区別する。
-
-公開先は現在 branch の有効な upstream を使い、未設定なら origin の同名 branch とする。既存 PR の固定 head remote/ref が入力にある場合は、それを優先し、base 同期 remote と分ける。repository、upstream、ref、`HEAD` の対応に不整合があれば履歴と設定を調べ、依頼で確定できる範囲を補正する。対応を導けない公開先へ送信せず、base 側の同名 branch へ代替しない。
-
-実効push URLはGitの `remote get-url --push --all` で確認する。書換え後の公開先、remote branch、確認済みHEAD OIDを固定し、事前・事後観測もその公開先で行う。複数の公開先を一作用として一意に扱えない場合は、いずれへも送らず停止する。URLの表記差だけで同じrepositoryを別物としない。
-
-### Phase 2: 確認済みcommitを公開する
-Skill配置とworktreeは、実行するsh環境で `pwd -P` により絶対physical POSIX pathへ解決する。Windowsの `C:\...` をshへ直渡ししない。
+現在の HEAD を upstream または未設定時の origin の同名ブランチへ送る場合は次を使う。スキルと作業ツリーの絶対パスは実行するシェルの `pwd -P` で求める。統合が必要な ref があれば `--require-integrated-ref "refs/remotes/<remote>/<branch>"` をそれぞれ追加する。
 
 ```sh
-skill_root=$(CDPATH= cd "<skill-directory-visible-to-sh>" && pwd -P)
-worktree=$(CDPATH= cd "<worktree-directory-visible-to-sh>" && pwd -P)
-sh "$skill_root/scripts/push-flow.sh" publish-current \
-  --worktree "$worktree" \
-  --require-integrated-ref "<Phase 1で確定したremote-tracking-ref>"
+sh "$skill_root/scripts/push-flow.sh" publish-current --worktree "$worktree"
 ```
 
-同期基準が複数なら同じ順で `--require-integrated-ref` を繰り返す。基準を値として確定できない場合は省略する。固定PRの公開先をhelperが実現できない場合は、同じ契約を満たす通常のGit操作を使う。
+別の宛先や特定のコミットを指定された場合は、必要な履歴を含み、fast-forward できることを確認して `git push --no-follow-tags --recurse-submodules=no <remote> <confirmed-oid>:<remote-branch-ref>` を使う。
 
-作用前に、対象 branch と `HEAD`、今回分の commit 済み内容、対象外の作業の保持、進行操作・競合なし、全必須基準の包含、公開先との fast-forward 関係を確認する。送信元は確認済みの OID、送信先は一つの branch ref に固定し、`--no-follow-tags --recurse-submodules=no` を使う。タグ、他 ref、submodule を追加で公開せず、force や hook の迂回を使わない。
+`sync-required` や non-fast-forward なら必要な ref に限って `$sync-latest` を使う。HEAD が変われば公開範囲を確認し直し、指定されたコミットを別のものにすり替えない。強制更新やフックの迂回を避ける。
 
-helper の結果にかかわらず状態を再観測する。未成立の作用が一意に分かる場合は、`git push --no-follow-tags --recurse-submodules=no <remote> <confirmed-oid>:<remote-branch-ref>` でも続行できる。通信失敗や不明結果の後に公開先 OID が期待値と一致すれば再送しない。入力不足や一時失敗は補正し、今回分の未 commit、未統合、non-fast-forward、競合は Phase 1 の準備、履歴を保持する同期、解消と検証を経て再評価する。対象外の残差だけなら固定 OID の公開を進める。調査しても対象・公開先・所有を確定できない、または新たな仕様判断や権限が必要な場合だけ、依存する送信を保留する。
-
-公開後は実効 push 先を再確認し、remote branch OID、対象 branch と `HEAD`、対象外の作業の保持、必須基準の包含、upstream を観測する。初回は対象 branch の upstream も成立させる。すべてが固定した対象に対応するときだけ `completed`、既に成立していて公開作用が不要なら `no-op` とする。作用後に状態を確定できない場合は、適用された可能性と確認できた範囲を保持して返す。
-
-### Phase 3: 結果を残す
-同期とcommit、公開先と明示refspec、upstreamとremote OIDの事後観測、使用したhelperまたは通常操作、再試行、残る状態と再開条件を返す。
+実際の送信先の先端と送信予定のコミットを照合し、初回は upstream の設定も確認する。通信失敗時も再送より先に送信先を確認する。

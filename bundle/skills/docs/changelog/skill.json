@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Changelog",
+  "description": "コミットや差分、Issue、PR から CHANGELOG、リリースノート、公開用の変更要約を書くときに使う。",
+  "dependencies": []
+}

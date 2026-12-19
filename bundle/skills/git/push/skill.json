@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "displayName": "Push",
-  "description": "現在ブランチの作業を安全にリモートへ反映するよう依頼されたときに使う。必要な未コミット変更を責務単位のコミットとして保持し、適切なupstreamへ同期された状態を成立させる。",
+  "description": "Gitの現在のブランチを指定のリモートまたは upstream にプッシュする依頼に使う。",
   "dependencies": [
     "commit",
     "sync-latest"

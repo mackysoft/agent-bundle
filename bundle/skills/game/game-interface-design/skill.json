@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Game Interface Design",
+  "description": "ゲーム内の HUD、メニュー、操作、画面遷移、入力へのフィードバックを設計または評価するときに使う。",
+  "dependencies": []
+}

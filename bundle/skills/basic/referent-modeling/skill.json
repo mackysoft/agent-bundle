@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Referent Modeling",
-  "description": "新しい名称、分類、抽象化を導入する前、または既存表現の意味を点検するときに使う。要求、観測、調査結果の原表現を出現文脈と根拠から指示対象へ対応付け、下流利用に必要な意味の違い、未確定・競合、利用できる範囲と利用できない範囲を整理する。",
-  "dependencies": [
-    "claim-grounding"
-  ]
-}

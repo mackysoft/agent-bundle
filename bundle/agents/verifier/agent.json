@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 1,
-  "displayName": "Verifier",
-  "description": "対象範囲の実装完了または変更不要が確定した後、受入可否を判定するときに使う。既存証拠を優先し、未判定条件に必要な既存方法を実行して、条件ごとの判定と根拠を返す。",
-  "skillDependencies": [
-    "verification-gate"
-  ]
-}

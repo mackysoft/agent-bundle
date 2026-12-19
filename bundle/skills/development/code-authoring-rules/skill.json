@@ -1,11 +1,6 @@
 {
   "schemaVersion": 1,
   "displayName": "Code Authoring Rules",
-  "description": "ソースコードを実装・変更・レビューし、要求と契約に沿って責務、依存関係、副作用、設計意図が明確な実装や評価を作るときに使う。",
-  "dependencies": [
-    "change-framing",
-    "referent-modeling",
-    "software-design",
-    "writing"
-  ]
+  "description": "コードの実装、リファクタリング、レビューで、責務の分け方、重複の解消、互換性やテストの扱いを判断するときに使う。",
+  "dependencies": []
 }

@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "displayName": "Game Balance Analysis",
+  "description": "ゲームの報酬、成長、資源、戦闘などの数値や確率を分析し、戦略の優劣や調整範囲を比較するときに使う。",
+  "dependencies": []
+}

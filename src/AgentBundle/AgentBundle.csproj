@@ -5,15 +5,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>MackySoft.AgentBundle</AssemblyName>
     <RootNamespace>MackySoft.AgentBundle</RootNamespace>
-    <LangVersion>13.0</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>true</IsPackable>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>agent-bundle</ToolCommandName>
     <PackageId>MackySoft.AgentBundle</PackageId>
-    <Description>Curated skill and custom-agent bundle distribution tool.</Description>
-    <PackageTags>codex;skills;custom-agents;agent-distribution;cli;tool</PackageTags>
+    <Description>Install and maintain development, writing, game design and Git skills for Codex, Claude Code and GitHub Copilot.</Description>
+    <PackageTags>codex;claude-code;github-copilot;skills;cli;tool</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,10 +20,12 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="MackySoft.AgentDistribution" Version="6.1.0" />
-    <PackageReference Include="MackySoft.AgentDistribution.ConsoleAppFramework" Version="6.1.0">
+    <!-- The default registrar adds both skills and agents to the generated CLI. -->
+    <PackageReference Include="MackySoft.AgentDistribution.ConsoleAppFramework" Version="6.1.0"
+                      GeneratePathProperty="true" ExcludeAssets="build;buildTransitive;contentFiles">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <Compile Include="$(PkgMackySoft_AgentDistribution_ConsoleAppFramework)/contentFiles/cs/any/MackySoft.AgentDistribution.ConsoleAppFramework/Skill*Command.cs" Visible="false" />
     <PackageReference Include="MackySoft.AgentDistribution.Hosting" Version="6.1.0" />
     <PackageReference Include="MackySoft.FileSystem" Version="0.2.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.3" />
